@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments :: head('Facility desk')}"></head>
+<body>
+<div class="layout">
+  <aside th:replace="~{fragments :: sidebar}"></aside>
+  <main class="content">
+    <div th:replace="~{fragments :: flash}"></div>
+    <div class="page-head"><div><h1>Facility operator desk</h1><p class="sub">Receive batches, verify weight and composition, then record the recycling or disposal outcome.</p></div></div>
+    <nav class="subnav"><a class="chip" href="#overview">Overview</a><a class="chip" href="#processing">Batch processing</a><a class="chip" href="#intake">Disposal intake</a><a class="chip" href="#alerts">Alerts &amp; history</a></nav>
+
+    <section id="overview" class="section">
+      <h2 class="section-title">Overview</h2>
+      <p class="section-sub">Current workload and alerts.</p>
+    <div class="alert warn" th:each="a : ${stats.alerts()}" th:text="${a}"></div>
+    <div class="grid cols-4">
+      <div class="card stat"><div class="v" th:text="${stats.recyclingPercent()}+'%'"></div><div class="l">Recycling rate</div></div>
+      <div class="card stat"><div class="v" th:text="${#lists.size(incoming)}"></div><div class="l">Batches awaiting verification</div></div>
+      <div class="card stat"><div class="v" th:text="${#lists.size(sorted)}"></div><div class="l">Verified, awaiting outcome</div></div>
+      <div class="card stat bad"><div class="v" th:text="${#lists.size(flagged)}"></div><div class="l">Mismatch alerts</div></div>
+    </div>
+
+    </section>
+
+    <section id="processing" class="section">
+      <h2 class="section-title">Batch processing</h2>
+      <p class="section-sub">Receive and verify incoming batches, then record their outcome.</p>
+    <div class="card"><div class="card-head"><h2>1. Incoming batches (COLLECTED)</h2></div>
+      <div th:each="bv : ${incoming}" style="border-bottom:1px solid #eee;padding:8px 0">
+        <b th:text="${bv.batch().batchCode}"></b> · zone <span th:text="${bv.batch().zone.name}"></span> ·
+        declared <b th:text="${bv.batch().declaredWeightKg}"></b> kg ·
+        <span th:if="${bv.batch().facility != null}">received at <b th:text="${bv.batch().facility.name}"></b></span>
+        <form th:if="${bv.batch().facility == null}" class="inline" th:action="@{/facility/receive/{id}(id=${bv.batch().id})}" method="post">
+          <select name="facilityId" style="width:auto"><option th:each="f : ${facilities}" th:if="${f.active}" th:value="${f.id}" th:text="${f.name}"></option></select>
+          <button class="sm" type="submit">Receive</button></form>
+        <details th:if="${bv.batch().facility != null}"><summary>Verify weight &amp; composition</summary>
+          <form th:action="@{/facility/verify/{id}(id=${bv.batch().id})}" method="post">
+            <div class="row"><div th:each="c : ${categories}"><label th:text="${c.label} + ' (declared ' + ${bv.declared(c)} + ')'"></label>
+              <input th:name="'kg_'+${c.name()}" type="number" step="0.1" min="0" th:value="${bv.declared(c)}"></div></div>
+            <p><button type="submit">Confirm verification</button></p></form></details>
+      </div>
+      <p class="muted" th:if="${#lists.isEmpty(incoming)}">Nothing awaiting verification.</p></div>
+
+    <div class="card"><div class="card-head"><h2>2. Verified batches (SORTED): record outcome</h2></div>
+      <div th:each="bv : ${sorted}" style="border-bottom:1px solid #eee;padding:8px 0">
+        <b th:text="${bv.batch().batchCode}"></b> · verified <b th:text="${bv.batch().verifiedWeightKg}"></b> kg
+        <span class="badge flag" th:if="${bv.batch().weightDiscrepancy}">WEIGHT DISCREPANCY</span>
+        <span class="badge flag" th:if="${bv.batch().categoryMismatch}">CATEGORY MISMATCH</span>
+        <details><summary>Confirm recycled quantities</summary>
+          <form th:action="@{/facility/recycle/{id}(id=${bv.batch().id})}" method="post">
+            <div class="row"><div th:each="c : ${categories}" th:if="${bv.verified(c) > 0}"><label th:text="${c.label} + ' (verified ' + ${bv.verified(c)} + ')'"></label>
+              <input th:name="'kg_'+${c.name()}" type="number" step="0.1" min="0" th:max="${bv.verified(c)}"></div></div>
+            <label>Recycling destination</label><input name="destination" required maxlength="200" placeholder="e.g. Green Loop Recyclers">
+            <p><button type="submit">Mark recycled</button></p></form></details>
+        <details><summary>Dispose instead</summary>
+          <form th:action="@{/facility/dispose/{id}(id=${bv.batch().id})}" method="post" class="row">
+            <div><label>Disposal site</label><select name="siteId" required><option th:each="s : ${sites}" th:if="${s.active}" th:value="${s.id}" th:text="${s.name} + ' (' + ${s.utilizationPercent()} + '%)'"></option></select></div>
+            <div><label>Vehicle</label><select name="vehicleId"><option value="">(batch vehicle)</option><option th:each="v : ${vehicles}" th:value="${v.id}" th:text="${v.plate}"></option></select></div>
+            <div style="align-self:end"><button class="danger" type="submit">Dispose</button></div></form></details>
+      </div>
+      <p class="muted" th:if="${#lists.isEmpty(sorted)}">No verified batches awaiting an outcome.</p></div>
+
+    </section>
+
+    <section id="intake" class="section">
+      <h2 class="section-title">Disposal intake</h2>
+      <p class="section-sub">Record a vehicle delivery at a disposal site.</p>
+    <div class="card"><div class="card-head"><h2>Record vehicle disposal intake</h2></div>
+      <form th:action="@{/facility/intake}" method="post" class="row">
+        <div><label>Site</label><select name="siteId" required><option th:each="s : ${sites}" th:if="${s.active}" th:value="${s.id}" th:text="${s.name}"></option></select></div>
+        <div><label>Vehicle</label><select name="vehicleId"><option value="">-</option><option th:each="v : ${vehicles}" th:value="${v.id}" th:text="${v.plate}"></option></select></div>
+        <div><label>Weight (kg)</label><input name="weightKg" type="number" step="0.1" min="0.1" required></div>
+        <div style="align-self:end"><button type="submit">Record intake</button></div></form></div>
+
+    </section>
+
+    <section id="alerts" class="section">
+      <h2 class="section-title">Alerts &amp; history</h2>
+      <p class="section-sub">Verification mismatches and the latest batches.</p>
+    <div class="card"><div class="card-head"><h2>Mismatch alerts</h2></div>
+      <table><tr><th>Batch</th><th>Zone</th><th>Declared</th><th>Verified</th><th>Flags</th><th>Status</th></tr>
+        <tr th:each="b : ${flagged}"><td th:text="${b.batchCode}"></td><td th:text="${b.zone.name}"></td><td th:text="${b.declaredWeightKg}"></td><td th:text="${b.verifiedWeightKg}"></td>
+          <td><span class="badge flag" th:if="${b.weightDiscrepancy}">WEIGHT</span> <span class="badge flag" th:if="${b.categoryMismatch}">CATEGORY</span></td>
+          <td><span class="badge" th:classappend="'s-'+${b.status}" th:text="${b.status}"></span></td></tr></table></div>
+    <div class="card"><div class="card-head"><h2>Recent batches</h2></div>
+      <table><tr><th>Batch</th><th>Zone</th><th>Status</th><th>Declared</th><th>Verified</th><th>Recycled</th><th>Destination</th></tr>
+        <tr th:each="b : ${recent}"><td th:text="${b.batchCode}"></td><td th:text="${b.zone.name}"></td>
+          <td><span class="badge" th:classappend="'s-'+${b.status}" th:text="${b.status}"></span></td>
+          <td th:text="${b.declaredWeightKg}"></td><td th:text="${b.verifiedWeightKg}"></td><td th:text="${b.recycledKg}"></td><td th:text="${b.destination}"></td></tr></table></div>
+    </section>
+  </main>
+</div>
+</body>
+</html>

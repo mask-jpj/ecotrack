@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="head(title)">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${title} + ' · EcoTrack'">EcoTrack</title>
+  <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<aside class="sidebar" th:fragment="sidebar">
+  <a class="brand" th:href="@{/}">Eco<span>Track</span></a>
+
+  <div sec:authorize="hasRole('CITIZEN')">
+    <div class="grp">My workspace</div>
+    <a class="nav" th:href="@{/citizen/dashboard}">My Dashboard</a>
+  </div>
+
+  <div sec:authorize="hasRole('COLLECTION_CREW')">
+    <div class="grp">Operations</div>
+    <a class="nav" th:href="@{/crew/dashboard}">My Routes</a>
+  </div>
+
+  <div sec:authorize="hasRole('ADMINISTRATOR')">
+    <div class="grp">Overview &amp; analytics</div>
+    <a class="nav" th:href="@{/admin/dashboard}">Analytics</a>
+    <div class="grp">Waste &amp; bins</div>
+    <a class="nav" th:href="@{/admin/manage} + '#bins'">Zones &amp; Bins</a>
+    <a class="nav" th:href="@{/admin/routes} + '#pending'">Pickup Requests</a>
+    <div class="grp">Collection operations</div>
+    <a class="nav" th:href="@{/admin/routes} + '#dispatch'">Routes &amp; Dispatch</a>
+    <a class="nav" th:href="@{/admin/manage} + '#vehicles'">Vehicles</a>
+    <div class="grp">Facilities &amp; disposal</div>
+    <a class="nav" th:href="@{/admin/manage} + '#facilities'">Facilities &amp; Sites</a>
+    <div class="grp">Users &amp; system</div>
+    <a class="nav" th:href="@{/admin/manage} + '#users'">Users</a>
+    <a class="nav" th:href="@{/admin/manage} + '#settings'">Settings</a>
+    <div class="grp">Complaints &amp; compliance</div>
+    <a class="nav" th:href="@{/supervisor/dashboard}">Supervision</a>
+    <a class="nav" th:href="@{/regulator/dashboard}">Audit &amp; Compliance</a>
+  </div>
+
+  <div sec:authorize="hasRole('FACILITY_OPERATOR')">
+    <div class="grp">Facility</div>
+    <a class="nav" th:href="@{/facility/dashboard}">Facility Desk</a>
+  </div>
+
+  <div sec:authorize="hasRole('SUPERVISOR')">
+    <div class="grp">Monitoring</div>
+    <a class="nav" th:href="@{/supervisor/dashboard}">Supervision</a>
+    <a class="nav" th:href="@{/supervisor/dashboard} + '#exports'">Reports &amp; Exports</a>
+  </div>
+
+  <div sec:authorize="hasRole('REGULATOR')">
+    <div class="grp">Compliance</div>
+    <a class="nav" th:href="@{/regulator/dashboard}">Audit &amp; Compliance</a>
+    <a class="nav" th:href="@{/regulator/dashboard} + '#exports'">Reports &amp; Exports</a>
+  </div>
+
+  <div sec:authorize="hasRole('ADMINISTRATOR')">
+    <a class="nav" th:href="@{/admin/dashboard} + '#exports'">Reports &amp; Exports</a>
+  </div>
+
+  <div>
+    <div class="grp">Help</div>
+    <a class="nav" th:href="@{/guidance}">Segregation Guide</a>
+  </div>
+
+  <div sec:authorize="isAuthenticated()">
+    <div class="who">Signed in as <b sec:authentication="name">user</b></div>
+    <form th:action="@{/logout}" method="post"><button class="sec" type="submit">Log out</button></form>
+  </div>
+  <div sec:authorize="!isAuthenticated()">
+    <a class="nav" th:href="@{/login}">Log in</a>
+    <a class="nav" th:href="@{/register}">Register</a>
+  </div>
+</aside>
+
+<div th:fragment="flash">
+  <div class="alert ok" th:if="${msg}" th:text="${msg}"></div>
+  <div class="alert err" th:if="${err}" th:text="${err}"></div>
+</div>
+
+<!-- Analytics, grouped: overview, collection, recycling, disposal, compliance, exports.
+     Used by the administrator, supervisor and regulator pages only (all allowed to export CSV). -->
+<div th:fragment="stats(stats)">
+
+  <section id="overview" class="section">
+    <h2 class="section-title">Overview</h2>
+    <p class="section-sub">System-wide totals and current operational alerts.</p>
+    <div class="alert warn" th:each="a : ${stats.alerts()}" th:text="${a}"></div>
+    <div class="grid cols-4">
+      <div class="card stat"><div class="v" th:text="${#numbers.formatDecimal(stats.totalCollectedKg(),1,1)} + ' kg'">0</div><div class="l">Total collected</div></div>
+      <div class="card stat"><div class="v" th:text="${#numbers.formatDecimal(stats.totalRecycledKg(),1,1)} + ' kg'">0</div><div class="l">Total recycled (verified)</div></div>
+      <div class="card stat"><div class="v" th:text="${#numbers.formatDecimal(stats.totalDisposedKg(),1,1)} + ' kg'">0</div><div class="l">Total disposed</div></div>
+      <div class="card stat primary"><div class="v" th:text="${stats.recyclingPercent()} + '%'">0</div><div class="l">Recycling rate</div></div>
+    </div>
+  </section>
+
+  <section id="collection" class="section">
+    <div class="card-head"><h2 class="section-title" style="flex:1;border:0;padding:0">Collection analytics</h2>
+      <a class="btn sm outline" th:href="@{/reports/requests.csv}">Export requests CSV</a></div>
+    <p class="section-sub">Requests, complaints, route completion and fleet performance.</p>
+    <div class="grid cols-4">
+      <div class="card stat warn"><div class="v" th:text="${stats.pendingRequests()}">0</div><div class="l">Pending pickups</div></div>
+      <div class="card stat bad"><div class="v" th:text="${stats.overdueRequests()}">0</div><div class="l">Overdue requests</div></div>
+      <div class="card stat warn"><div class="v" th:text="${stats.unresolvedComplaints()}">0</div><div class="l">Unresolved complaints</div></div>
+      <div class="card stat"><div class="v" th:text="${stats.completedRoutes()}">0</div><div class="l">Completed routes</div></div>
+    </div>
+    <div class="grid cols-2">
+      <div class="card"><div class="card-head"><h2>Vehicle performance</h2></div>
+        <table><tr><th>Vehicle</th><th>Completed routes</th><th>Collected kg</th></tr>
+          <tr th:each="p : ${stats.vehiclePerformance()}"><td th:text="${p.name()}"></td><td th:text="${p.routes()}"></td><td th:text="${#numbers.formatDecimal(p.collectedKg(),1,1)}"></td></tr></table></div>
+      <div class="card"><div class="card-head"><h2>Crew performance</h2></div>
+        <table><tr><th>Crew</th><th>Completed routes</th><th>Collected kg</th></tr>
+          <tr th:each="p : ${stats.crewPerformance()}"><td th:text="${p.name()}"></td><td th:text="${p.routes()}"></td><td th:text="${#numbers.formatDecimal(p.collectedKg(),1,1)}"></td></tr></table></div>
+    </div>
+  </section>
+
+  <section id="recycling" class="section">
+    <div class="card-head"><h2 class="section-title" style="flex:1;border:0;padding:0">Recycling analytics</h2>
+      <div class="btn-row"><a class="btn sm outline" th:href="@{/reports/recycling.csv}">Export recycling CSV</a>
+        <a class="btn sm outline" th:href="@{/reports/batches.csv}">Export batches CSV</a></div></div>
+    <p class="section-sub">Recycling rate = verified recycled kg ÷ verified kg of batches with a final outcome (recycled or disposed). Unverified material is never counted.</p>
+    <div class="grid cols-2">
+      <div class="card"><div class="card-head"><h2>Recycling rate by zone</h2></div>
+        <table><tr th:each="e : ${stats.zoneRates()}"><td th:text="${e.key}"></td>
+          <td style="width:50%"><div class="bar"><i th:style="'width:'+${e.value}+'%'"></i></div></td><td th:text="${e.value}+'%'"></td></tr></table></div>
+      <div class="card"><div class="card-head"><h2>Recycling rate by material</h2></div>
+        <table><tr th:each="e : ${stats.materialRates()}"><td th:text="${e.key}"></td>
+          <td style="width:50%"><div class="bar"><i th:style="'width:'+${e.value}+'%'"></i></div></td><td th:text="${e.value}+'%'"></td></tr></table></div>
+    </div>
+  </section>
+
+  <section id="disposal" class="section">
+    <div class="card-head"><h2 class="section-title" style="flex:1;border:0;padding:0">Disposal analytics</h2>
+      <a class="btn sm outline" th:href="@{/reports/disposal.csv}">Export disposal CSV</a></div>
+    <p class="section-sub">Landfill and disposal-site utilization against the capacity alert threshold.</p>
+    <div class="card"><div class="card-head"><h2>Disposal site utilization</h2></div>
+      <table><tr><th>Site</th><th>Load / capacity (kg)</th><th>Utilization</th></tr>
+        <tr th:each="s : ${stats.siteUtilization()}"><td th:text="${s.name()}"></td>
+          <td th:text="${#numbers.formatDecimal(s.loadKg(),1,1)} + ' / ' + ${#numbers.formatDecimal(s.capacityKg(),1,1)}"></td>
+          <td><div class="bar" th:classappend="${s.alert()} ? 'hot'"><i th:style="'width:'+${s.percent()}+'%'"></i></div>
+            <span th:text="${s.percent()}+'%'"></span> <span class="badge flag" th:if="${s.alert()}">CAPACITY ALERT</span></td></tr></table></div>
+  </section>
+
+  <section id="quality" class="section">
+    <div class="card-head"><h2 class="section-title" style="flex:1;border:0;padding:0">Compliance &amp; quality</h2>
+      <a class="btn sm outline" th:href="@{/reports/ledger.csv}">Export ledger CSV</a></div>
+    <p class="section-sub">Verification mismatches by zone.</p>
+    <div class="card"><div class="card-head"><h2>Zone-level mismatch report</h2></div>
+      <table><tr><th>Zone</th><th>Batches with weight/category mismatch</th></tr>
+        <tr th:each="e : ${stats.zoneMismatches()}"><td th:text="${e.key}"></td><td th:text="${e.value}"></td></tr></table></div>
+  </section>
+
+  <section id="exports" class="section">
+    <h2 class="section-title">Reports &amp; exports</h2>
+    <p class="section-sub">All CSV exports in one place. Each downloads the full dataset named below.</p>
+    <div class="card">
+      <div class="export-row"><div><b>Pickup requests</b><small>Every request with zone, bin, status and dates</small></div><a class="btn sm" th:href="@{/reports/requests.csv}">Export CSV</a></div>
+      <div class="export-row"><div><b>Recycling rates</b><small>Overall, per-zone and per-material recycling rates</small></div><a class="btn sm" th:href="@{/reports/recycling.csv}">Export CSV</a></div>
+      <div class="export-row"><div><b>Waste batches</b><small>Declared, verified and recycled weights with mismatch flags</small></div><a class="btn sm" th:href="@{/reports/batches.csv}">Export CSV</a></div>
+      <div class="export-row"><div><b>Disposal intake</b><small>Site, vehicle, batch and weight of each disposal record</small></div><a class="btn sm" th:href="@{/reports/disposal.csv}">Export CSV</a></div>
+      <div class="export-row"><div><b>Audit ledger</b><small>Append-only history of every lifecycle event</small></div><a class="btn sm" th:href="@{/reports/ledger.csv}">Export CSV</a></div>
+    </div>
+  </section>
+</div>
+</body>
+</html>

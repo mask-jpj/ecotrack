@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments :: head('Analytics')}"></head>
+<body>
+<div class="layout">
+  <aside th:replace="~{fragments :: sidebar}"></aside>
+  <main class="content">
+    <div th:replace="~{fragments :: flash}"></div>
+    <div class="page-head"><div><h1>Administrator dashboard</h1><p class="sub">Live figures from the database, plus quick access to every administration area.</p></div></div>
+
+    <nav class="subnav"><a class="chip" href="#hub">Admin areas</a><a class="chip" href="#overview">Overview</a><a class="chip" href="#collection">Collection</a><a class="chip" href="#recycling">Recycling</a><a class="chip" href="#disposal">Disposal</a><a class="chip" href="#quality">Compliance</a><a class="chip" href="#exports">Exports</a></nav>
+
+    <section id="hub" class="section hub">
+      <h2 class="section-title">Administration areas</h2>
+      <p class="section-sub">Jump to the part of the system you want to manage.</p>
+      <div class="grid cols-3">
+        <div class="card"><h3>Waste &amp; bins</h3>
+          <a class="link" th:href="@{/admin/manage} + '#bins'">Zones &amp; bin management</a>
+          <a class="link" th:href="@{/admin/routes} + '#pending'">Pickup requests (pending)</a></div>
+        <div class="card"><h3>Collection operations</h3>
+          <a class="link" th:href="@{/admin/routes} + '#dispatch'">Generate &amp; assign routes</a>
+          <a class="link" th:href="@{/admin/routes} + '#routes'">Route completion monitoring</a>
+          <a class="link" th:href="@{/admin/manage} + '#vehicles'">Vehicles</a></div>
+        <div class="card"><h3>Facilities &amp; disposal</h3>
+          <a class="link" th:href="@{/admin/manage} + '#facilities'">Facilities &amp; disposal sites</a>
+          <a class="link" href="#disposal">Disposal capacity monitoring</a></div>
+        <div class="card"><h3>Users &amp; system</h3>
+          <a class="link" th:href="@{/admin/manage} + '#users'">Users &amp; roles</a>
+          <a class="link" th:href="@{/admin/manage} + '#settings'">System settings &amp; thresholds</a></div>
+        <div class="card"><h3>Complaints &amp; compliance</h3>
+          <a class="link" th:href="@{/supervisor/dashboard}">Complaints &amp; alerts (supervision)</a>
+          <a class="link" th:href="@{/regulator/dashboard}">Audit records &amp; compliance</a></div>
+        <div class="card"><h3>Reports</h3>
+          <a class="link" href="#exports">CSV exports</a>
+          <a class="link" href="#recycling">Recycling analytics</a></div>
+      </div>
+    </section>
+
+    <div th:replace="~{fragments :: stats(${stats})}"></div>
+  </main>
+</div>
+</body>
+</html>

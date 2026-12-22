@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments :: head('Audit & compliance')}"></head>
+<body>
+<div class="layout">
+  <aside th:replace="~{fragments :: sidebar}"></aside>
+  <main class="content">
+    <div th:replace="~{fragments :: flash}"></div>
+    <div class="page-head"><div><h1>Regulator dashboard</h1><p class="sub">Audit history (<span th:text="${eventCount}"></span> immutable ledger events), disposal compliance and analytics.</p></div></div>
+    <nav class="subnav"><a class="chip" href="#trace">Batch trace</a><a class="chip" href="#compliance">Disposal compliance</a><a class="chip" href="#audit">Audit history</a><a class="chip" href="#overview">Overview</a><a class="chip" href="#collection">Collection</a><a class="chip" href="#recycling">Recycling</a><a class="chip" href="#disposal">Disposal</a><a class="chip" href="#quality">Compliance</a><a class="chip" href="#exports">Exports</a></nav>
+
+    <section id="trace" class="section">
+      <h2 class="section-title">Batch trace</h2>
+      <p class="section-sub">Follow one batch through its full lifecycle.</p>
+    <div class="card"><div class="card-head"><h2>Trace a batch</h2></div>
+      <form method="get" th:action="@{/regulator/dashboard}" class="row"><div><input name="code" placeholder="Batch code e.g. EC-XXXXXXXXXX" th:value="${code}"></div><div><button type="submit">Trace</button></div></form>
+      <table th:if="${trace != null}"><tr><th>Time</th><th>From</th><th>To</th><th>User</th><th>Weight</th><th>Category</th><th>Destination</th><th>Details</th></tr>
+        <tr th:each="e : ${trace}"><td th:text="${#temporals.format(e.occurredAt,'yyyy-MM-dd HH:mm:ss')}"></td><td th:text="${e.previousStatus}"></td><td th:text="${e.newStatus}"></td>
+          <td th:text="${e.actor != null} ? ${e.actor.username}"></td><td th:text="${e.weightKg}"></td><td th:text="${e.category}"></td><td th:text="${e.destination}"></td><td th:text="${e.details}"></td></tr></table>
+      <p class="muted" th:if="${trace != null and #lists.isEmpty(trace)}">No events for this code.</p></div>
+    </section>
+
+    <section id="compliance" class="section">
+      <h2 class="section-title">Disposal compliance</h2>
+      <p class="section-sub">Capacity alerts and recent disposal intake.</p>
+    <div class="alert warn" th:each="s : ${alertSites}" th:text="'Capacity alert: ' + ${s.name} + ' at ' + ${s.utilizationPercent()} + '%'"></div>
+    <div class="card"><div class="card-head"><h2>Recent disposal intake</h2><a class="btn sm outline" th:href="@{/reports/disposal.csv}">Export disposal CSV</a></div>
+      <table><tr><th>Time</th><th>Site</th><th>Vehicle</th><th>Batch</th><th>kg</th><th>Recorded by</th></tr>
+        <tr th:each="d : ${disposals}"><td th:text="${#temporals.format(d.recordedAt,'yyyy-MM-dd HH:mm')}"></td><td th:text="${d.site.name}"></td>
+          <td th:text="${d.vehicle != null} ? ${d.vehicle.plate} : '-'"></td><td th:text="${d.batch != null} ? ${d.batch.batchCode} : '-'"></td>
+          <td th:text="${d.weightKg}"></td><td th:text="${d.recordedBy != null} ? ${d.recordedBy.username}"></td></tr></table></div>
+    </section>
+
+    <section id="audit" class="section">
+      <h2 class="section-title">Audit history</h2>
+      <p class="section-sub">Append-only lifecycle events.</p>
+    <div class="card"><div class="card-head"><h2>Audit history (latest 100)</h2><a class="btn sm outline" th:href="@{/reports/ledger.csv}">Export ledger CSV</a></div>
+      <table><tr><th>Time</th><th>Batch</th><th>From</th><th>To</th><th>User</th><th>kg</th><th>Details</th></tr>
+        <tr th:each="e : ${events}"><td th:text="${#temporals.format(e.occurredAt,'yyyy-MM-dd HH:mm:ss')}"></td><td th:text="${e.batchCode}"></td><td th:text="${e.previousStatus}"></td><td th:text="${e.newStatus}"></td>
+          <td th:text="${e.actor != null} ? ${e.actor.username}"></td><td th:text="${e.weightKg}"></td><td th:text="${e.details}"></td></tr></table></div>
+    </section>
+
+    <div th:replace="~{fragments :: stats(${stats})}"></div>
+  </main>
+</div>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

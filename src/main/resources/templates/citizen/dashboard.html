@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments :: head('My dashboard')}"></head>
+<body>
+<div class="layout">
+  <aside th:replace="~{fragments :: sidebar}"></aside>
+  <main class="content">
+    <div th:replace="~{fragments :: flash}"></div>
+    <div class="page-head"><div><h1>Welcome, <span th:text="${user.fullName}"></span></h1><p class="sub">Report bins, request pickups, submit complaints and track everything in one place.</p></div></div>
+    <nav class="subnav"><a class="chip" href="#actions">New request &amp; reports</a><a class="chip" href="#history">My requests</a><a class="chip" href="#complaints">My complaints</a></nav>
+
+    <section id="actions" class="section">
+      <h2 class="section-title">New request &amp; reports</h2>
+      <p class="section-sub">Ask for a pickup, report a bin, or tell us about a problem.</p>
+    <div class="grid cols-3">
+      <div class="card"><h2>Request a pickup</h2>
+        <form th:action="@{/citizen/request}" method="post">
+          <label>Registered bin (optional)</label>
+          <select name="binId"><option value="">- none, use my location -</option>
+            <option th:each="b : ${bins}" th:value="${b.id}" th:text="${b.code} + ' · ' + ${b.zone.name} + ' · ' + ${b.fillLevel} + '%'"></option></select>
+          <label>Zone (required if no bin selected)</label>
+          <select name="zoneId"><option value="">-</option><option th:each="z : ${zones}" th:value="${z.id}" th:text="${z.name}"></option></select>
+          <div class="row"><div><label>Latitude</label><input name="lat" placeholder="33.5973"></div>
+            <div><label>Longitude</label><input name="lon" placeholder="73.0479"></div></div>
+          <p><button type="button" class="sec sm" data-geo>Use my location</button> <span class="muted geo-status"></span></p>
+          <label>Notes</label><textarea name="notes" rows="2" maxlength="500"></textarea>
+          <p><button type="submit">Submit request</button></p>
+        </form></div>
+      <div class="card"><h2>Report bin status</h2>
+        <p class="muted">At or above <b th:text="${threshold}"></b>% a collection task is created automatically.</p>
+        <form th:action="@{/citizen/bin-report}" method="post">
+          <label>Bin</label><select name="binId" required><option th:each="b : ${bins}" th:value="${b.id}" th:text="${b.code} + ' · ' + ${b.address}"></option></select>
+          <label>Fill level (0-100%)</label><input name="level" type="number" min="0" max="100" required>
+          <p><button type="submit">Send report</button></p>
+        </form></div>
+      <div class="card"><h2>Submit a complaint</h2>
+        <form th:action="@{/citizen/complaint}" method="post">
+          <label>Zone (optional)</label><select name="zoneId"><option value="">-</option><option th:each="z : ${zones}" th:value="${z.id}" th:text="${z.name}"></option></select>
+          <label>Subject</label><input name="subject" required maxlength="150">
+          <label>Description</label><textarea name="description" rows="3" required maxlength="2000"></textarea>
+          <p><button type="submit">Submit complaint</button></p>
+        </form></div>
+    </div>
+    </section>
+
+    <section id="history" class="section">
+      <h2 class="section-title">My requests</h2>
+      <p class="section-sub">Status of every pickup request you have made.</p>
+    <div class="card">
+      <table><tr><th>#</th><th>Zone</th><th>Bin</th><th>Status</th><th>Created</th><th>Notes</th></tr>
+        <tr th:each="r : ${requests}"><td th:text="${r.id}"></td><td th:text="${r.zone.name}"></td>
+          <td th:text="${r.bin != null} ? ${r.bin.code} : '-'"></td>
+          <td><span class="badge" th:classappend="'s-'+${r.status}" th:text="${r.status}"></span>
+            <span class="badge flag" th:if="${r.overdue(overdueHours)}">OVERDUE</span></td>
+          <td th:text="${#temporals.format(r.createdAt,'yyyy-MM-dd HH:mm')}"></td><td th:text="${r.notes}"></td></tr></table>
+      <p class="muted" th:if="${#lists.isEmpty(requests)}">No requests yet.</p></div>
+    </section>
+
+    <section id="complaints" class="section">
+      <h2 class="section-title">My complaints</h2>
+      <p class="section-sub">Complaints you submitted and their resolution.</p>
+    <div class="card">
+      <table><tr><th>#</th><th>Subject</th><th>Status</th><th>Submitted</th><th>Resolution</th></tr>
+        <tr th:each="c : ${complaints}"><td th:text="${c.id}"></td><td th:text="${c.subject}"></td>
+          <td><span class="badge" th:classappend="'s-'+${c.status}" th:text="${c.status}"></span></td>
+          <td th:text="${#temporals.format(c.createdAt,'yyyy-MM-dd HH:mm')}"></td><td th:text="${c.resolutionNote}"></td></tr></table></div>
+    </section>
+  </main>
+</div>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

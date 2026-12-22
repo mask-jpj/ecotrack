@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Welcome')}"></head>
+<body>
+<div class="hero">
+  <h1>Eco<span style="color:#2fa862">Track</span></h1>
+  <p class="sub">Smart Municipal Waste Management: bin monitoring, route dispatch, waste verification, a traceable recycling ledger and disposal compliance.</p>
+  <a class="btn" th:href="@{/login}">Log in</a>
+  <a class="btn sec" th:href="@{/register}">Citizen registration</a>
+  <a class="btn sec" th:href="@{/guidance}">Segregation guide</a>
+</div>
+</body>
+</html>

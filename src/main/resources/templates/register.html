@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Register')}"></head>
+<body>
+<div class="auth">
+  <h1>Citizen registration</h1>
+  <div th:replace="~{fragments :: flash}"></div>
+  <form th:action="@{/register}" method="post">
+    <label>Full name</label><input name="fullName" required maxlength="100">
+    <label>Username</label><input name="username" required maxlength="50" pattern="[A-Za-z0-9._-]+">
+    <label>Email (optional)</label><input name="email" type="email" maxlength="120">
+    <label>Password (min 8 characters)</label><input name="password" type="password" required minlength="8">
+    <label>Confirm password</label><input name="confirm" type="password" required minlength="8">
+    <p><button type="submit">Create account</button> <a th:href="@{/login}">Back to login</a></p>
+  </form>
+</div>
+</body>
+</html>

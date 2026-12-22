@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments :: head('Segregation guide')}"></head>
+<body>
+<div class="layout">
+  <aside th:replace="~{fragments :: sidebar}"></aside>
+  <main class="content">
+    <h1>Waste segregation guidance</h1>
+    <p class="sub">Sort at source into the seven categories below. Correct segregation raises the verified recycling rate.</p>
+    <div class="grid cols-2">
+      <div class="card" th:each="c : ${categories}">
+        <h2 th:text="${c.label}"></h2>
+        <p><span class="badge" th:text="${c.binColour}"></span></p>
+        <p th:text="${c.guidance}"></p>
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

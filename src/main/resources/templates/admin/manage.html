@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments :: head('Manage system')}"></head>
+<body>
+<div class="layout">
+  <aside th:replace="~{fragments :: sidebar}"></aside>
+  <main class="content">
+    <div th:replace="~{fragments :: flash}"></div>
+    <div class="page-head"><div><h1>System administration</h1><p class="sub">Master data, users and thresholds, grouped by area.</p></div></div>
+    <nav class="subnav"><a class="chip" href="#bins">Zones &amp; bins</a><a class="chip" href="#vehicles">Vehicles</a><a class="chip" href="#facilities">Facilities &amp; disposal</a><a class="chip" href="#users">Users</a><a class="chip" href="#settings">Settings</a></nav>
+
+    <section id="bins" class="section">
+      <h2 class="section-title">Zones &amp; bins</h2>
+      <p class="section-sub">Collection zones and the bins within them. Setting a level at or above the overflow threshold creates a task.</p>
+      <div class="card"><h2>Add zone</h2>
+        <form th:action="@{/admin/zones}" method="post" class="row">
+          <div><label>Name</label><input name="name" required maxlength="80"></div><div><label>Description</label><input name="description" maxlength="255"></div>
+          <div><label>Depot latitude</label><input name="depotLat"></div><div><label>Depot longitude</label><input name="depotLon"></div>
+          <div style="align-self:end"><button type="submit">Create zone</button></div></form>
+        <table><tr><th>Zones</th></tr><tr th:each="z : ${zones}"><td th:text="${z.name}"></td></tr></table></div>
+      <div class="card"><h2>Bins</h2>
+        <form th:action="@{/admin/bins}" method="post" class="row">
+          <div><label>Code</label><input name="code" required></div><div><label>Address</label><input name="address"></div>
+          <div><label>Latitude</label><input name="lat" required></div><div><label>Longitude</label><input name="lon" required></div>
+          <div><label>Zone</label><select name="zoneId" required><option th:each="z : ${zones}" th:value="${z.id}" th:text="${z.name}"></option></select></div>
+          <div><label>Capacity kg</label><input name="capacityKg" type="number" value="120" step="1" min="1"></div>
+          <div style="align-self:end"><button type="submit">Register bin</button></div></form>
+        <table><tr><th>Code</th><th>Zone</th><th>Location</th><th>Fill</th><th>Active</th><th>Set level</th><th></th></tr>
+          <tr th:each="b : ${bins}"><td th:text="${b.code}"></td><td th:text="${b.zone.name}"></td><td th:text="${b.latitude}+', '+${b.longitude}"></td>
+            <td><div class="bar" th:classappend="${b.fillLevel >= overflow} ? 'hot'"><i th:style="'width:'+${b.fillLevel}+'%'"></i></div><span th:text="${b.fillLevel}+'%'"></span></td>
+            <td th:text="${b.active}"></td>
+            <td><form class="inline" th:action="@{/admin/bins/{id}/level(id=${b.id})}" method="post"><input name="level" type="number" min="0" max="100" style="width:70px" required><button class="sm" type="submit">Set</button></form></td>
+            <td><form class="inline" th:action="@{/admin/bins/{id}/toggle(id=${b.id})}" method="post"><button class="sm sec" type="submit">Toggle</button></form></td></tr></table></div>
+    </section>
+
+    <section id="vehicles" class="section">
+      <h2 class="section-title">Vehicles</h2>
+      <p class="section-sub">Collection fleet and capacity.</p>
+      <div class="card"><h2>Vehicles</h2>
+        <form th:action="@{/admin/vehicles}" method="post" class="row">
+          <div><label>Plate</label><input name="plate" required></div><div><label>Model</label><input name="model"></div>
+          <div><label>Capacity kg</label><input name="capacityKg" type="number" step="1" min="1" required></div>
+          <div style="align-self:end"><button type="submit">Add</button></div></form>
+        <table><tr><th>Plate</th><th>Capacity</th><th>Active</th><th></th></tr>
+          <tr th:each="v : ${vehicles}"><td th:text="${v.plate}"></td><td th:text="${v.capacityKg}"></td><td th:text="${v.active}"></td>
+            <td><form class="inline" th:action="@{/admin/vehicles/{id}/toggle(id=${v.id})}" method="post"><button class="sm sec" type="submit">Toggle</button></form></td></tr></table></div>
+    </section>
+
+    <section id="facilities" class="section">
+      <h2 class="section-title">Facilities &amp; disposal</h2>
+      <p class="section-sub">Recycling facilities and disposal sites with capacity monitoring.</p>
+      <div class="grid cols-2">
+        <div class="card"><h2>Facilities</h2>
+          <form th:action="@{/admin/facilities}" method="post" class="row">
+            <div><label>Name</label><input name="name" required></div><div><label>Address</label><input name="address"></div>
+            <div style="align-self:end"><button type="submit">Add</button></div></form>
+          <table><tr><th>Name</th><th>Address</th></tr><tr th:each="f : ${facilities}"><td th:text="${f.name}"></td><td th:text="${f.address}"></td></tr></table></div>
+        <div class="card"><h2>Disposal sites</h2>
+          <form th:action="@{/admin/sites}" method="post" class="row">
+            <div><label>Name</label><input name="name" required></div><div><label>Address</label><input name="address"></div>
+            <div><label>Capacity kg</label><input name="capacityKg" type="number" step="1" min="1" required></div>
+            <div style="align-self:end"><button type="submit">Add site</button></div></form>
+          <table><tr><th>Name</th><th>Load / capacity</th><th>Utilization</th><th>Active</th><th></th></tr>
+            <tr th:each="s : ${sites}"><td th:text="${s.name}"></td><td th:text="${s.currentLoadKg}+' / '+${s.capacityKg}"></td><td th:text="${s.utilizationPercent()}+'%'"></td><td th:text="${s.active}"></td>
+              <td><form class="inline" th:action="@{/admin/sites/{id}/toggle(id=${s.id})}" method="post"><button class="sm sec" type="submit">Toggle</button></form></td></tr></table></div>
+      </div>
+    </section>
+
+    <section id="users" class="section">
+      <h2 class="section-title">Users &amp; roles</h2>
+      <p class="section-sub">Create accounts for any role and enable or disable access.</p>
+      <div class="card"><h2>Users</h2>
+        <form th:action="@{/admin/users}" method="post" class="row">
+          <div><label>Full name</label><input name="fullName" required></div><div><label>Username</label><input name="username" required></div>
+          <div><label>Email</label><input name="email" type="email"></div><div><label>Password (8+)</label><input name="password" type="password" minlength="8" required></div>
+          <div><label>Role</label><select name="role"><option th:each="r : ${roles}" th:value="${r}" th:text="${r}"></option></select></div>
+          <div><label>Zone (crew)</label><select name="zoneId"><option value="">-</option><option th:each="z : ${zones}" th:value="${z.id}" th:text="${z.name}"></option></select></div>
+          <div style="align-self:end"><button type="submit">Add user</button></div></form>
+        <table><tr><th>Username</th><th>Name</th><th>Role</th><th>Zone</th><th>Enabled</th><th></th></tr>
+          <tr th:each="u : ${users}"><td th:text="${u.username}"></td><td th:text="${u.fullName}"></td><td th:text="${u.role}"></td>
+            <td th:text="${u.zone != null} ? ${u.zone.name} : '-'"></td><td th:text="${u.enabled}"></td>
+            <td><form class="inline" th:action="@{/admin/users/{id}/toggle(id=${u.id})}" method="post"><input type="hidden" name="enable" th:value="${!u.enabled}">
+              <button class="sm sec" type="submit" th:text="${u.enabled} ? 'Disable' : 'Enable'"></button></form></td></tr></table></div>
+    </section>
+
+    <section id="settings" class="section">
+      <h2 class="section-title">System settings</h2>
+      <p class="section-sub">Configurable thresholds used for alerts and automatic tasks.</p>
+      <div class="card" style="max-width:520px"><h2>Thresholds</h2>
+        <form th:action="@{/admin/settings}" method="post">
+          <label>Bin overflow threshold (%)</label><input name="overflow" type="number" min="1" max="100" th:value="${overflow}" required>
+          <label>Overdue collection (hours)</label><input name="overdue" type="number" min="1" th:value="${overdue}" required>
+          <label>Disposal capacity alert (%)</label><input name="disposalPct" type="number" min="1" max="100" th:value="${disposalPct}" required>
+          <p><button type="submit">Save settings</button></p></form></div>
+    </section>
+  </main>
+</div>
+</body>
+</html>
